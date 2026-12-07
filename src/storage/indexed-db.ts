@@ -1,13 +1,24 @@
-import { validateDocument, type OutlineDocument } from '../model/document';
+import {
+  migrateLegacyDocument,
+  validateLegacyDocument,
+  validateLibrary,
+  type DocumentLibrary,
+} from '../model/document';
 
 export const DATABASE_NAME = 'outline-editor';
 export const DATABASE_VERSION = 1;
 export const STORE_NAME = 'workspace';
 export const WORKSPACE_KEY = 'outline';
+export const LIBRARY_KEY = 'library';
+
+export interface LibraryLoadResult {
+  library: DocumentLibrary;
+  migrationRequired: boolean;
+}
 
 export interface OutlineStorage {
-  load(): Promise<OutlineDocument | null>;
-  save(document: OutlineDocument): Promise<void>;
+  load(): Promise<LibraryLoadResult | null>;
+  save(library: DocumentLibrary): Promise<void>;
 }
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -55,21 +66,35 @@ export function createIndexedDbAdapter(
       const database = await openDatabase(factory);
       try {
         const transaction = database.transaction(STORE_NAME, 'readonly');
-        const stored = await requestResult(
-          transaction.objectStore(STORE_NAME).get(WORKSPACE_KEY),
-        );
-        return stored === undefined ? null : validateDocument(stored);
+        const store = transaction.objectStore(STORE_NAME);
+        const storedLibrary = await requestResult(store.get(LIBRARY_KEY));
+        if (storedLibrary !== undefined) {
+          return {
+            library: validateLibrary(storedLibrary),
+            migrationRequired: false,
+          };
+        }
+
+        const storedLegacy = await requestResult(store.get(WORKSPACE_KEY));
+        if (storedLegacy === undefined) {
+          return null;
+        }
+        const legacy = validateLegacyDocument(storedLegacy);
+        return {
+          library: migrateLegacyDocument(legacy),
+          migrationRequired: true,
+        };
       } finally {
         database.close();
       }
     },
 
-    async save(document) {
-      const snapshot = validateDocument(document);
+    async save(library) {
+      const snapshot = validateLibrary(library);
       const database = await openDatabase(factory);
       try {
         const transaction = database.transaction(STORE_NAME, 'readwrite');
-        transaction.objectStore(STORE_NAME).put(snapshot, WORKSPACE_KEY);
+        transaction.objectStore(STORE_NAME).put(snapshot, LIBRARY_KEY);
         await transactionComplete(transaction);
       } finally {
         database.close();
@@ -77,4 +102,3 @@ export function createIndexedDbAdapter(
     },
   };
 }
-

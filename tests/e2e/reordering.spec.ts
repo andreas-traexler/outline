@@ -1,31 +1,57 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const document = {
-  version: 1,
-  items: [
+const library = {
+  version: 2,
+  documents: [
     {
-      id: 'a',
-      text: 'A',
-      children: [
+      id: 'document',
+      title: 'Document',
+      items: [
         {
-          id: 'a1',
-          text: 'A1',
-          children: [{ id: 'a1i', text: 'A1i', children: [] }],
+          id: 'a',
+          content: [{ type: 'text', text: 'A' }],
+          children: [
+            {
+              id: 'a1',
+              content: [{ type: 'text', text: 'A1' }],
+              children: [
+                {
+                  id: 'a1i',
+                  content: [{ type: 'text', text: 'A1i' }],
+                  children: [],
+                },
+              ],
+            },
+            { id: 'a2', content: [{ type: 'text', text: 'A2' }], children: [] },
+          ],
         },
-        { id: 'a2', text: 'A2', children: [] },
+        {
+          id: 'b',
+          content: [{ type: 'text', text: 'B' }],
+          children: [
+            { id: 'b1', content: [{ type: 'text', text: 'B1' }], children: [] },
+          ],
+        },
+        { id: 'c', content: [{ type: 'text', text: 'C' }], children: [] },
       ],
     },
-    {
-      id: 'b',
-      text: 'B',
-      children: [{ id: 'b1', text: 'B1', children: [] }],
-    },
-    { id: 'c', text: 'C', children: [] },
   ],
+  activeDocumentId: 'document',
 };
 
 function inputById(page: Page, id: string) {
-  return page.locator(`input[data-item-id="${id}"]`);
+  return page.locator(`.outline-input[data-item-id="${id}"]`);
+}
+
+async function seedLibrary(page: Page) {
+  await page.goto('/');
+  await page.evaluate(async (snapshot) => {
+    const { createIndexedDbAdapter } = await import(
+      '/src/storage/indexed-db.ts'
+    );
+    await createIndexedDbAdapter().save(snapshot);
+  }, library);
+  await page.reload();
 }
 
 async function snapshotInputs(page: Page) {
@@ -42,14 +68,7 @@ async function snapshotInputs(page: Page) {
 test('Shift+ArrowUp and Shift+ArrowDown move complete subtrees with focus', async ({
   page,
 }) => {
-  await page.goto('/');
-  await page.evaluate(async (snapshot) => {
-    const { createIndexedDbAdapter } = await import(
-      '/src/storage/indexed-db.ts'
-    );
-    await createIndexedDbAdapter().save(snapshot);
-  }, document);
-  await page.reload();
+  await seedLibrary(page);
   const inputs = page.getByRole('textbox', { name: 'Outline item' });
   await expect(inputs).toHaveCount(7);
 
@@ -105,14 +124,7 @@ test('Shift+ArrowUp and Shift+ArrowDown move complete subtrees with focus', asyn
 });
 
 test('sibling boundaries do not cross branches', async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate(async (snapshot) => {
-    const { createIndexedDbAdapter } = await import(
-      '/src/storage/indexed-db.ts'
-    );
-    await createIndexedDbAdapter().save(snapshot);
-  }, document);
-  await page.reload();
+  await seedLibrary(page);
   await expect(page.getByRole('textbox', { name: 'Outline item' })).toHaveCount(7);
   const before = await snapshotInputs(page);
 

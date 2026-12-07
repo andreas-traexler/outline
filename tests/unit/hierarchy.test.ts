@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { OutlineDocument } from '../../src/model/document';
+import {
+  textContent,
+  type OutlineDocument,
+} from '../../src/model/document';
 import { indentNode, outdentNode } from '../../src/model/operations';
 
 let document: OutlineDocument;
@@ -7,26 +10,31 @@ let original: OutlineDocument;
 
 beforeEach(() => {
   document = {
-    version: 1,
+    id: 'document',
+    title: 'Document',
     items: [
       {
         id: 'a',
-        text: 'A',
+        content: textContent('A'),
         children: [
           {
             id: 'a1',
-            text: 'A1',
-            children: [{ id: 'a1i', text: 'A1i', children: [] }],
+            content: textContent('A1'),
+            children: [
+              { id: 'a1i', content: textContent('A1i'), children: [] },
+            ],
           },
           {
             id: 'a2',
-            text: 'A2',
-            children: [{ id: 'a2i', text: 'A2i', children: [] }],
+            content: textContent('A2'),
+            children: [
+              { id: 'a2i', content: textContent('A2i'), children: [] },
+            ],
           },
-          { id: 'a3', text: 'A3', children: [] },
+          { id: 'a3', content: textContent('A3'), children: [] },
         ],
       },
-      { id: 'b', text: 'B', children: [] },
+      { id: 'b', content: textContent('B'), children: [] },
     ],
   };
   original = structuredClone(document);
@@ -41,6 +49,7 @@ describe('indentation', () => {
     expect(children[0].children.map((item) => item.id)).toEqual(['a1i', 'a2']);
     expect(children[0].children[1]).toBe(document.items[0].children[1]);
     expect(children[0].children[1].children[0].id).toBe('a2i');
+    expect(children[0].children[1].content).toEqual(textContent('A2'));
     expect(result.document.items[1]).toBe(document.items[1]);
     expect(result.focusId).toBe('a2');
     expect(result.changed).toBe(true);

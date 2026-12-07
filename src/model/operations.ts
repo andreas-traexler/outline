@@ -1,4 +1,10 @@
-import { createNode, type OutlineDocument, type OutlineNode } from './document';
+import {
+  createNode,
+  textContent,
+  type InlineSegment,
+  type OutlineDocument,
+  type OutlineNode,
+} from './document';
 
 export interface EditResult {
   document: OutlineDocument;
@@ -76,25 +82,49 @@ function flattenedIds(items: OutlineNode[]): string[] {
   return items.flatMap((item) => [item.id, ...flattenedIds(item.children)]);
 }
 
-export function updateNodeText(
+function contentEquals(
+  first: InlineSegment[],
+  second: InlineSegment[],
+): boolean {
+  return (
+    first.length === second.length &&
+    first.every((segment, index) => {
+      const other = second[index];
+      return segment.type === 'text'
+        ? other.type === 'text' && segment.text === other.text
+        : other.type === 'reference' &&
+            segment.targetDocumentId === other.targetDocumentId;
+    })
+  );
+}
+
+export function updateNodeContent(
   document: OutlineDocument,
   id: string,
-  text: string,
+  content: InlineSegment[],
 ): EditResult {
   const location = findNodeLocation(document.items, id);
-  if (!location || location.node.text === text) {
+  if (!location || contentEquals(location.node.content, content)) {
     return unchanged(document, id);
   }
 
   const items = location.parentItems.with(location.index, {
     ...location.node,
-    text,
+    content,
   });
   return {
     document: documentWithChildren(document, location.parentPath, items),
     focusId: id,
     changed: true,
   };
+}
+
+export function updateNodeText(
+  document: OutlineDocument,
+  id: string,
+  text: string,
+): EditResult {
+  return updateNodeContent(document, id, textContent(text));
 }
 
 export function insertSiblingAfter(
@@ -123,7 +153,9 @@ export function deleteEmptyLeaf(
   const location = findNodeLocation(document.items, id);
   if (
     !location ||
-    location.node.text.length > 0 ||
+    location.node.content.some(
+      (segment) => segment.type === 'reference' || segment.text.length > 0,
+    ) ||
     location.node.children.length > 0
   ) {
     return unchanged(document, id);

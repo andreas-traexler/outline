@@ -1,11 +1,22 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
-import { createEmptyDocument, type OutlineDocument } from '../model/document';
+import {
+  createEmptyDocument,
+  createEmptyLibrary,
+  getActiveDocument,
+  getDocumentTitleError,
+  nextDefaultDocumentTitle,
+  type DocumentLibrary,
+  type DocumentTitleError,
+  type InlineSegment,
+  type OutlineDocument,
+} from '../model/document';
 import {
   deleteEmptyLeaf,
   indentNode,
   insertSiblingAfter,
   outdentNode,
   reorderNode,
+  updateNodeContent,
   updateNodeText,
   type EditResult,
   type ReorderDirection,
@@ -24,12 +35,12 @@ export type PersistenceStatus =
   | 'error';
 
 export class OutlineController implements ReactiveController {
-  document: OutlineDocument | null = null;
+  library: DocumentLibrary | null = null;
   loading = true;
   persistenceStatus: PersistenceStatus = 'loading';
 
   private initialization: Promise<void> | null = null;
-  private pendingSnapshot: OutlineDocument | null = null;
+  private pendingSnapshot: DocumentLibrary | null = null;
   private saveInFlight: Promise<void> | null = null;
   private readonly host: ReactiveControllerHost;
   private readonly storage: OutlineStorage;
@@ -43,6 +54,14 @@ export class OutlineController implements ReactiveController {
     host.addController(this);
   }
 
+  get document(): OutlineDocument | null {
+    return this.library ? (getActiveDocument(this.library) ?? null) : null;
+  }
+
+  get activeDocument(): OutlineDocument | null {
+    return this.document;
+  }
+
   hostConnected(): void {
     void this.initialize();
   }
@@ -53,34 +72,59 @@ export class OutlineController implements ReactiveController {
   }
 
   private async restore(): Promise<void> {
+    let migratedLibrary: DocumentLibrary | null = null;
     try {
       const saved = await this.storage.load();
-      this.document = saved ?? createEmptyDocument();
+      this.library = saved?.library ?? createEmptyLibrary();
       this.persistenceStatus = 'ready';
+      if (saved?.migrationRequired) {
+        migratedLibrary = saved.library;
+      }
     } catch {
-      this.document = createEmptyDocument();
+      this.library = createEmptyLibrary();
       this.persistenceStatus = 'unavailable';
     } finally {
       this.loading = false;
       this.host.requestUpdate();
     }
+
+    if (migratedLibrary) {
+      this.queueSave(migratedLibrary);
+    }
   }
 
-  private apply(operation: (document: OutlineDocument) => EditResult): EditResult | null {
-    if (!this.document) {
+  private queueSave(snapshot: DocumentLibrary): void {
+    this.persistenceStatus = 'saving';
+    this.pendingSnapshot = snapshot;
+    this.host.requestUpdate();
+    this.saveInFlight ??= this.drainSaves();
+  }
+
+  private commit(library: DocumentLibrary): void {
+    this.library = library;
+    this.queueSave(library);
+  }
+
+  private apply(
+    operation: (document: OutlineDocument) => EditResult,
+  ): EditResult | null {
+    const library = this.library;
+    const document = this.document;
+    if (!library || !document) {
       return null;
     }
 
-    const result = operation(this.document);
+    const result = operation(document);
     if (!result.changed) {
       return result;
     }
 
-    this.document = result.document;
-    this.persistenceStatus = 'saving';
-    this.pendingSnapshot = result.document;
-    this.host.requestUpdate();
-    this.saveInFlight ??= this.drainSaves();
+    this.commit({
+      ...library,
+      documents: library.documents.map((candidate) =>
+        candidate.id === document.id ? result.document : candidate,
+      ),
+    });
     return result;
   }
 
@@ -104,8 +148,73 @@ export class OutlineController implements ReactiveController {
     return this.saveInFlight ?? Promise.resolve();
   }
 
+  createDocument(): OutlineDocument | null {
+    const library = this.library;
+    if (!library) {
+      return null;
+    }
+
+    const document = createEmptyDocument(
+      nextDefaultDocumentTitle(library.documents),
+    );
+    this.commit({
+      ...library,
+      documents: [...library.documents, document],
+      activeDocumentId: document.id,
+    });
+    return document;
+  }
+
+  selectDocument(id: string): boolean {
+    const library = this.library;
+    if (
+      !library ||
+      library.activeDocumentId === id ||
+      !library.documents.some((document) => document.id === id)
+    ) {
+      return false;
+    }
+
+    this.commit({ ...library, activeDocumentId: id });
+    return true;
+  }
+
+  renameDocument(id: string, title: string): DocumentTitleError | null {
+    const library = this.library;
+    const document = library?.documents.find((candidate) => candidate.id === id);
+    if (!library || !document) {
+      return null;
+    }
+
+    const error = getDocumentTitleError(title, library.documents, id);
+    if (error) {
+      return error;
+    }
+
+    const trimmedTitle = title.trim();
+    if (trimmedTitle === document.title) {
+      return null;
+    }
+    this.commit({
+      ...library,
+      documents: library.documents.map((candidate) =>
+        candidate.id === id ? { ...candidate, title: trimmedTitle } : candidate,
+      ),
+    });
+    return null;
+  }
+
+  renameActiveDocument(title: string): DocumentTitleError | null {
+    const id = this.library?.activeDocumentId;
+    return id ? this.renameDocument(id, title) : null;
+  }
+
   updateText(id: string, text: string): EditResult | null {
     return this.apply((document) => updateNodeText(document, id, text));
+  }
+
+  updateContent(id: string, content: InlineSegment[]): EditResult | null {
+    return this.apply((document) => updateNodeContent(document, id, content));
   }
 
   insertAfter(id: string): EditResult | null {

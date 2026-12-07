@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { OutlineDocument } from '../../src/model/document';
+import {
+  textContent,
+  type OutlineDocument,
+} from '../../src/model/document';
 import { reorderNode } from '../../src/model/operations';
 
 let document: OutlineDocument;
@@ -7,29 +10,32 @@ let original: OutlineDocument;
 
 beforeEach(() => {
   document = {
-    version: 1,
+    id: 'document',
+    title: 'Document',
     items: [
       {
         id: 'a',
-        text: 'A',
+        content: textContent('A'),
         children: [
           {
             id: 'a1',
-            text: 'A1',
-            children: [{ id: 'a1i', text: 'A1i', children: [] }],
+            content: textContent('A1'),
+            children: [
+              { id: 'a1i', content: textContent('A1i'), children: [] },
+            ],
           },
-          { id: 'a2', text: 'A2', children: [] },
+          { id: 'a2', content: textContent('A2'), children: [] },
         ],
       },
       {
         id: 'b',
-        text: 'B',
+        content: textContent('B'),
         children: [
-          { id: 'b1', text: 'B1', children: [] },
-          { id: 'b2', text: 'B2', children: [] },
+          { id: 'b1', content: textContent('B1'), children: [] },
+          { id: 'b2', content: textContent('B2'), children: [] },
         ],
       },
-      { id: 'c', text: 'C', children: [] },
+      { id: 'c', content: textContent('C'), children: [] },
     ],
   };
   original = structuredClone(document);
@@ -45,6 +51,7 @@ describe('adjacent-sibling reordering', () => {
       'b1',
       'b2',
     ]);
+    expect(result.document.items[0].children[0].content).toEqual(textContent('B1'));
     expect(result.document.items[1]).toBe(document.items[0]);
     expect(result.document.items[2]).toBe(document.items[2]);
     expect(result.focusId).toBe('b');

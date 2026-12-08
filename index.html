@@ -8,7 +8,29 @@
       content="A private, browser-local outline editor for hierarchical notes."
     />
     <meta name="theme-color" content="#f4f7f4" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101713" />
     <title>Outline — local editor</title>
+    <script>
+      // Applies the resolved theme before first paint so a stored Dark choice
+      // never flashes light. Dependency-free: reads the stored mode, resolves it
+      // against the system scheme, and pins `data-theme` on the document
+      // element. If storage is blocked, the attribute stays unset and the
+      // `prefers-color-scheme` CSS fallback follows the system scheme.
+      (function () {
+        try {
+          var stored = localStorage.getItem('outline-theme');
+          var mode =
+            stored === 'light' || stored === 'dark' || stored === 'system'
+              ? stored
+              : 'system';
+          var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var dark = mode === 'dark' || (mode === 'system' && systemDark);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        } catch (error) {
+          /* leave the attribute unset; the CSS media fallback applies */
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="./src/index.css" />
     <script type="module" src="/src/outline-app.ts"></script>
   </head>

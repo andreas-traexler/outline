@@ -1,6 +1,41 @@
 :root {
   color-scheme: light;
-  background: #f4f7f4;
+
+  /* Light theme tokens (mapped from the previous hardcoded palette). */
+  --page-background: #f4f7f4;
+  --page-glow: rgb(190 215 197 / 28%);
+  --surface: #ffffff;
+  --surface-raised: #f8faf8;
+  --surface-subtle: #fafcfa;
+  --surface-hover: #edf3ee;
+  --surface-selected: #e4efe7;
+  --surface-veil: rgb(255 255 255 / 55%);
+  --border: #dce4de;
+  --border-soft: #e4ebe6;
+  --border-strong: #bfd0c4;
+  --border-selected: #c6d7ca;
+  --text: #17231d;
+  --text-muted: #5b6a61;
+  --text-soft: #63736a;
+  --accent: #52705f;
+  --accent-strong: #28553b;
+  --accent-deep: #183e29;
+  --accent-hover: #6d8c78;
+  --focus-ring: #8cab96;
+  --focus-glow: rgb(102 143 116 / 12%);
+  --link: #256447;
+  --link-underline: #9abbab;
+  --reference-text: #284434;
+  --warning-surface: #fff6e5;
+  --warning-text: #85510b;
+  --warning-border: #b66b38;
+  --warning-strong: #9a4d20;
+  --kbd-border: #ccd8cf;
+  --kbd-text: #31483a;
+  --shadow-soft: rgb(28 53 38 / 7%);
+  --shadow-raised: rgb(28 53 38 / 16%);
+
+  background: var(--page-background);
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
@@ -10,13 +45,91 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Dark theme tokens (green-tinted to match the sage identity). */
+  --page-background: #101713;
+  --page-glow: rgb(96 128 108 / 18%);
+  --surface: #19221d;
+  --surface-raised: #1f2923;
+  --surface-subtle: #161e19;
+  --surface-hover: #253129;
+  --surface-selected: #2a3a30;
+  --surface-veil: rgb(18 26 21 / 55%);
+  --border: #2b3830;
+  --border-soft: #26332b;
+  --border-strong: #3c4e42;
+  --border-selected: #445e50;
+  --text: #e4ece6;
+  --text-muted: #a4b5a9;
+  --text-soft: #8fa295;
+  --accent: #8fb49c;
+  --accent-strong: #93c4a3;
+  --accent-deep: #b3d9bd;
+  --accent-hover: #7ba388;
+  --focus-ring: #7ba388;
+  --focus-glow: rgb(123 163 136 / 28%);
+  --link: #8ecfa6;
+  --link-underline: #4f6d5a;
+  --reference-text: #c9dccf;
+  --warning-surface: #33270f;
+  --warning-text: #e3b768;
+  --warning-border: #9c7434;
+  --warning-strong: #eba35f;
+  --kbd-border: #3f4f44;
+  --kbd-text: #bfd0c3;
+  --shadow-soft: rgb(0 0 0 / 40%);
+  --shadow-raised: rgb(0 0 0 / 55%);
+}
+
+/* No-JS fallback: honor the system scheme when the startup script never ran. */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+
+    --page-background: #101713;
+    --page-glow: rgb(96 128 108 / 18%);
+    --surface: #19221d;
+    --surface-raised: #1f2923;
+    --surface-subtle: #161e19;
+    --surface-hover: #253129;
+    --surface-selected: #2a3a30;
+    --surface-veil: rgb(18 26 21 / 55%);
+    --border: #2b3830;
+    --border-soft: #26332b;
+    --border-strong: #3c4e42;
+    --border-selected: #445e50;
+    --text: #e4ece6;
+    --text-muted: #a4b5a9;
+    --text-soft: #8fa295;
+    --accent: #8fb49c;
+    --accent-strong: #93c4a3;
+    --accent-deep: #b3d9bd;
+    --accent-hover: #7ba388;
+    --focus-ring: #7ba388;
+    --focus-glow: rgb(123 163 136 / 28%);
+    --link: #8ecfa6;
+    --link-underline: #4f6d5a;
+    --reference-text: #c9dccf;
+    --warning-surface: #33270f;
+    --warning-text: #e3b768;
+    --warning-border: #9c7434;
+    --warning-strong: #eba35f;
+    --kbd-border: #3f4f44;
+    --kbd-text: #bfd0c3;
+    --shadow-soft: rgb(0 0 0 / 40%);
+    --shadow-raised: rgb(0 0 0 / 55%);
+  }
+}
+
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100svh;
   background:
-    radial-gradient(circle at 8% 0%, rgb(190 215 197 / 28%), transparent 32rem),
-    #f4f7f4;
+    radial-gradient(circle at 8% 0%, var(--page-glow), transparent 32rem),
+    var(--page-background);
 }
 
 button,

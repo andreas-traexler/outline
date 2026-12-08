@@ -17,13 +17,14 @@ import {
   type ReferenceTrigger,
 } from './model/references';
 import { OutlineController } from './state/outline-controller';
+import { ThemeController } from './state/theme-controller';
 
 @customElement('outline-app')
 export class OutlineApp extends LitElement {
   static styles = css`
     :host {
       display: block;
-      color: #17231d;
+      color: var(--text);
     }
 
     * {
@@ -42,7 +43,7 @@ export class OutlineApp extends LitElement {
 
     .eyebrow {
       margin: 0 0 0.5rem;
-      color: #52705f;
+      color: var(--accent);
       font-size: 0.75rem;
       font-weight: 700;
       letter-spacing: 0.13em;
@@ -61,16 +62,65 @@ export class OutlineApp extends LitElement {
     .intro {
       max-width: 34rem;
       margin: 0.9rem 0 0;
-      color: #5b6a61;
+      color: var(--text-muted);
       line-height: 1.6;
+    }
+
+    .theme-control {
+      display: inline-flex;
+      gap: 0.2rem;
+      margin-top: 1.25rem;
+      padding: 0.25rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.65rem;
+      background: var(--surface);
+    }
+
+    .theme-option {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .theme-option input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .theme-option span {
+      padding: 0.32rem 0.7rem;
+      border-radius: 0.45rem;
+      color: var(--text-soft);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .theme-option:hover span {
+      color: var(--text);
+    }
+
+    .theme-option input:checked + span {
+      background: var(--surface-selected);
+      color: var(--accent-deep);
+      font-weight: 700;
+    }
+
+    .theme-option input:focus-visible + span {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
     }
 
     .workspace {
       overflow: hidden;
-      border: 1px solid #dce4de;
+      border: 1px solid var(--border);
       border-radius: 1rem;
-      background: #ffffff;
-      box-shadow: 0 1.25rem 3.5rem rgb(28 53 38 / 7%);
+      background: var(--surface);
+      box-shadow: 0 1.25rem 3.5rem var(--shadow-soft);
     }
 
     .workspace-layout {
@@ -80,8 +130,8 @@ export class OutlineApp extends LitElement {
 
     .document-sidebar {
       padding: 1.25rem 0.85rem;
-      border-inline-end: 1px solid #e4ebe6;
-      background: #f8faf8;
+      border-inline-end: 1px solid var(--border-soft);
+      background: var(--surface-raised);
     }
 
     .sidebar-heading {
@@ -95,17 +145,17 @@ export class OutlineApp extends LitElement {
 
     .sidebar-heading h2 {
       margin: 0;
-      color: #52705f;
+      color: var(--accent);
       font-size: 0.75rem;
       letter-spacing: 0.1em;
       text-transform: uppercase;
     }
 
     .new-document {
-      border: 1px solid #b9ccbf;
+      border: 1px solid var(--border-strong);
       border-radius: 0.45rem;
-      background: #ffffff;
-      color: #28553b;
+      background: var(--surface);
+      color: var(--accent-strong);
       padding: 0.4rem 0.55rem;
       font-size: 0.75rem;
       font-weight: 650;
@@ -114,8 +164,8 @@ export class OutlineApp extends LitElement {
 
     .new-document:hover,
     .new-document:focus-visible {
-      border-color: #6d8c78;
-      background: #edf5ef;
+      border-color: var(--accent-hover);
+      background: var(--surface-hover);
     }
 
     .document-list {
@@ -132,7 +182,7 @@ export class OutlineApp extends LitElement {
       border: 1px solid transparent;
       border-radius: 0.5rem;
       background: transparent;
-      color: #526158;
+      color: var(--text-muted);
       padding: 0.6rem 0.65rem;
       font: inherit;
       font-size: 0.86rem;
@@ -144,14 +194,14 @@ export class OutlineApp extends LitElement {
 
     .document-select:hover,
     .document-select:focus-visible {
-      background: #edf3ee;
-      color: #17231d;
+      background: var(--surface-hover);
+      color: var(--text);
     }
 
     .document-select[aria-current='page'] {
-      border-color: #c6d7ca;
-      background: #e4efe7;
-      color: #183e29;
+      border-color: var(--border-selected);
+      background: var(--surface-selected);
+      color: var(--accent-deep);
       font-weight: 700;
     }
 
@@ -166,7 +216,7 @@ export class OutlineApp extends LitElement {
     .document-title-label {
       display: block;
       margin-bottom: 0.4rem;
-      color: #68776e;
+      color: var(--text-soft);
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.08em;
@@ -178,7 +228,7 @@ export class OutlineApp extends LitElement {
       border: 1px solid transparent;
       border-radius: 0.5rem;
       background: transparent;
-      color: #17231d;
+      color: var(--text);
       padding: 0.35rem 0.45rem;
       font-family: Georgia, 'Times New Roman', serif;
       font-size: clamp(1.45rem, 4vw, 2rem);
@@ -188,18 +238,18 @@ export class OutlineApp extends LitElement {
 
     .document-title:hover,
     .document-title:focus {
-      border-color: #c6d7ca;
-      background: #f8faf8;
+      border-color: var(--border-selected);
+      background: var(--surface-raised);
       outline: none;
     }
 
     .document-title[aria-invalid='true'] {
-      border-color: #b66b38;
+      border-color: var(--warning-border);
     }
 
     .title-error {
       margin: 0.35rem 0 0;
-      color: #9a4d20;
+      color: var(--warning-strong);
       font-size: 0.8rem;
     }
 
@@ -211,7 +261,7 @@ export class OutlineApp extends LitElement {
     .loading,
     .empty {
       margin: 1rem 0;
-      color: #68776e;
+      color: var(--text-soft);
     }
 
     .outline-level {
@@ -232,7 +282,7 @@ export class OutlineApp extends LitElement {
       flex: 0 0 auto;
       width: 0.45rem;
       height: 0.45rem;
-      border: 1.5px solid #6d8c78;
+      border: 1.5px solid var(--accent-hover);
       border-radius: 50%;
     }
 
@@ -248,10 +298,10 @@ export class OutlineApp extends LitElement {
       top: calc(100% + 0.25rem);
       inset-inline: 0.3rem;
       overflow: hidden;
-      border: 1px solid #bfd0c4;
+      border: 1px solid var(--border-strong);
       border-radius: 0.65rem;
-      background: #ffffff;
-      box-shadow: 0 0.75rem 2rem rgb(28 53 38 / 16%);
+      background: var(--surface);
+      box-shadow: 0 0.75rem 2rem var(--shadow-raised);
     }
 
     .reference-options {
@@ -268,7 +318,7 @@ export class OutlineApp extends LitElement {
       border: 0;
       border-radius: 0.4rem;
       background: transparent;
-      color: #284434;
+      color: var(--reference-text);
       padding: 0.55rem 0.65rem;
       font: inherit;
       font-size: 0.86rem;
@@ -278,14 +328,14 @@ export class OutlineApp extends LitElement {
 
     .reference-option:hover,
     .reference-option[aria-selected='true'] {
-      background: #e4efe7;
-      color: #173d27;
+      background: var(--surface-selected);
+      color: var(--accent-deep);
     }
 
     .reference-empty {
       margin: 0;
       padding: 0.65rem;
-      color: #68776e;
+      color: var(--text-soft);
       font-size: 0.82rem;
     }
 
@@ -310,50 +360,50 @@ export class OutlineApp extends LitElement {
     }
 
     .outline-input:hover {
-      background: #f7faf8;
+      background: var(--surface-raised);
     }
 
     .document-reference {
       border-radius: 0.25rem;
-      color: #256447;
+      color: var(--link);
       font-weight: 650;
       text-decoration: underline;
-      text-decoration-color: #9abbab;
+      text-decoration-color: var(--link-underline);
       text-underline-offset: 0.15em;
       cursor: pointer;
     }
 
     .document-reference:focus {
-      outline: 2px solid #8cab96;
+      outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
     }
 
     .outline-input:focus {
-      border-color: #8cab96;
-      background: #f5faf7;
-      box-shadow: 0 0 0 3px rgb(102 143 116 / 12%);
+      border-color: var(--focus-ring);
+      background: var(--surface-raised);
+      box-shadow: 0 0 0 3px var(--focus-glow);
     }
 
     .persistence-status {
       margin: 0;
       padding: 0.8rem 1.75rem;
-      border-top: 1px solid #edf1ee;
-      background: #fafcfa;
-      color: #68776e;
+      border-top: 1px solid var(--border-soft);
+      background: var(--surface-subtle);
+      color: var(--text-soft);
       font-size: 0.82rem;
     }
 
     .persistence-status.warning {
-      background: #fff6e5;
-      color: #85510b;
+      background: var(--warning-surface);
+      color: var(--warning-text);
     }
 
     .shortcuts {
       margin-top: 1.5rem;
       padding: 1.25rem 1.4rem;
-      border: 1px solid #dce4de;
+      border: 1px solid var(--border);
       border-radius: 0.85rem;
-      background: rgb(255 255 255 / 55%);
+      background: var(--surface-veil);
     }
 
     .shortcuts h2 {
@@ -375,7 +425,7 @@ export class OutlineApp extends LitElement {
       display: flex;
       align-items: baseline;
       gap: 0.55rem;
-      color: #5b6a61;
+      color: var(--text-muted);
       font-size: 0.8rem;
       line-height: 1.5;
     }
@@ -383,11 +433,11 @@ export class OutlineApp extends LitElement {
     kbd {
       flex: 0 0 auto;
       padding: 0.12rem 0.35rem;
-      border: 1px solid #ccd8cf;
+      border: 1px solid var(--kbd-border);
       border-bottom-width: 2px;
       border-radius: 0.3rem;
-      background: #ffffff;
-      color: #31483a;
+      background: var(--surface);
+      color: var(--kbd-text);
       font-family: inherit;
       font-size: 0.72rem;
       white-space: nowrap;
@@ -395,7 +445,7 @@ export class OutlineApp extends LitElement {
 
     .privacy-note {
       margin: 1.25rem 0 0;
-      color: #728078;
+      color: var(--text-soft);
       font-size: 0.75rem;
       text-align: center;
     }
@@ -407,7 +457,7 @@ export class OutlineApp extends LitElement {
 
       .document-sidebar {
         border-inline-end: 0;
-        border-bottom: 1px solid #e4ebe6;
+        border-bottom: 1px solid var(--border-soft);
         padding: 0.85rem;
       }
 
@@ -441,6 +491,7 @@ export class OutlineApp extends LitElement {
   `;
 
   private readonly outline = new OutlineController(this);
+  private readonly theme = new ThemeController(this);
   private focusGeneration = 0;
   private titleDraft: string | null = null;
   private titleDraftDocumentId: string | null = null;
@@ -491,6 +542,7 @@ export class OutlineApp extends LitElement {
           <p class="intro">
             Capture ideas, give them structure, and keep everything in this browser.
           </p>
+          ${this.renderThemeControl()}
         </header>
 
         <section class="workspace" aria-label="Outline workspace">
@@ -525,6 +577,44 @@ export class OutlineApp extends LitElement {
 
         <p class="privacy-note">No account. No server. Just your browser.</p>
       </main>
+    `;
+  }
+
+  private renderThemeControl() {
+    const mode = this.theme.mode;
+    return html`
+      <div class="theme-control" role="radiogroup" aria-label="Theme">
+        <label class="theme-option">
+          <input
+            type="radio"
+            name="theme"
+            value="light"
+            .checked=${mode === 'light'}
+            @change=${() => this.theme.setMode('light')}
+          />
+          <span>Light</span>
+        </label>
+        <label class="theme-option">
+          <input
+            type="radio"
+            name="theme"
+            value="dark"
+            .checked=${mode === 'dark'}
+            @change=${() => this.theme.setMode('dark')}
+          />
+          <span>Dark</span>
+        </label>
+        <label class="theme-option">
+          <input
+            type="radio"
+            name="theme"
+            value="system"
+            .checked=${mode === 'system'}
+            @change=${() => this.theme.setMode('system')}
+          />
+          <span>System</span>
+        </label>
+      </div>
     `;
   }
 

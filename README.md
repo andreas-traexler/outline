@@ -76,6 +76,15 @@ References store the target document's stable ID rather than its displayed title
 
 Items use single-line contenteditable editors with atomic inline reference links. Reordering never crosses into or out of another branch, and boundary operations leave the outline unchanged.
 
+## Theme
+
+The **Theme** control in the header offers three modes: **Light**, **Dark**, and **System**.
+
+- **System** is the default until you choose a mode. It follows your operating system or browser color scheme and keeps following it live while the app stays open—no reload needed.
+- Choosing **Light** or **Dark** pins that appearance regardless of the system scheme.
+- The control is fully keyboard-operable: `Tab` into it and use `ArrowLeft`/`ArrowRight` (or `ArrowUp`/`ArrowDown`) to switch modes; the active mode is announced to assistive technology.
+- Your choice is stored per browser (per origin and profile) in `localStorage`, separately from the IndexedDB document library, and applies before the first paint so a stored **Dark** choice never flashes light. If that storage is unavailable, the app silently falls back to **System** for the session while documents keep saving normally.
+
 ## Local data and persistence
 
 Every document, title, inline reference, outline change, and the active-document selection saves automatically as one version 2 library snapshot under the `library` key in native IndexedDB. Saves are serialized, and rapid changes coalesce so the newest complete pending library is written next.
@@ -86,6 +95,18 @@ Every document, title, inline reference, outline change, and the active-document
 - **Site data:** Clearing browser/site data deletes both the saved library and any preserved legacy outline. Private browsing policies may remove them when the session ends. Local browser data is not a backup.
 - **Storage failures:** If storage is unavailable or a write fails, the current in-memory library remains editable and a warning explains that changes may not persist. An invalid existing library is not silently replaced with older legacy data.
 - **Multiple tabs:** There is no synchronization or conflict resolution. Each tab writes a complete library, including its active selection, so the last successful writer wins and can overwrite changes to any document from another tab. Avoid editing the same origin's library concurrently in multiple tabs.
+
+## OpenSpec model configuration
+
+This repository uses OpenSpec for spec-driven changes (see `openspec/`). The workflow has four steps: explore, propose, apply, and archive. Pick the model configuration based on the step:
+
+| Step | Model configuration |
+| --- | --- |
+| Explore, propose | **GLM-5.3 thinking** — the default for all OpenSpec-related work. |
+| Apply | **GLM-5.3 with thinking set to high**, or **DeepSeek 4.1 with high reasoning**. |
+| Archive | **GLM-5.3 flash** — the archive step is mechanical and does not need heavy reasoning. |
+
+In short: GLM-5.3 thinking is the default for exploring and proposing, switch to thinking high for applying the change (DeepSeek 4.1 is also acceptable there, but with high reasoning), and use GLM-5.3 flash for archiving.
 
 ## Static deployment
 

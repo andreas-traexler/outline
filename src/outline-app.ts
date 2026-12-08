@@ -69,11 +69,62 @@ export class OutlineApp extends LitElement {
     .theme-control {
       display: inline-flex;
       gap: 0.2rem;
-      margin-top: 1.25rem;
       padding: 0.25rem;
       border: 1px solid var(--border-strong);
       border-radius: 0.65rem;
       background: var(--surface);
+    }
+
+    .hero-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 1.25rem;
+    }
+
+    .transfer-control {
+      display: inline-flex;
+      gap: 0.2rem;
+      padding: 0.25rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.65rem;
+      background: var(--surface);
+    }
+
+    .transfer-button {
+      border: 0;
+      border-radius: 0.45rem;
+      background: transparent;
+      color: var(--text-soft);
+      padding: 0.32rem 0.7rem;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .transfer-button:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .transfer-button:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .import-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     .theme-option {
@@ -542,7 +593,37 @@ export class OutlineApp extends LitElement {
           <p class="intro">
             Capture ideas, give them structure, and keep everything in this browser.
           </p>
-          ${this.renderThemeControl()}
+          <div class="hero-controls">
+            ${this.renderThemeControl()}
+            <div
+              class="transfer-control"
+              role="group"
+              aria-label="Import and export"
+            >
+              <button
+                type="button"
+                class="transfer-button"
+                @click=${this.handleImportClick}
+              >
+                Import
+              </button>
+              <button
+                type="button"
+                class="transfer-button"
+                @click=${this.handleExportClick}
+              >
+                Export
+              </button>
+            </div>
+            <input
+              class="import-input"
+              type="file"
+              accept=".md,.markdown,.txt,text/markdown,text/plain"
+              aria-hidden="true"
+              tabindex="-1"
+              @change=${this.handleImportFile}
+            />
+          </div>
         </header>
 
         <section class="workspace" aria-label="Outline workspace">
@@ -713,6 +794,39 @@ export class OutlineApp extends LitElement {
     this.resetTitleDraft();
     this.closeReferencePicker();
     this.outline.createDocument();
+  }
+
+  private handleImportClick(): void {
+    this.renderRoot.querySelector<HTMLInputElement>('.import-input')?.click();
+  }
+
+  private async handleImportFile(event: Event): Promise<void> {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    const text = await file.text();
+    this.focusGeneration += 1;
+    this.resetTitleDraft();
+    this.closeReferencePicker();
+    this.outline.importDocument(file.name, text);
+  }
+
+  private handleExportClick(): void {
+    const exported = this.outline.exportActiveDocument();
+    if (!exported) {
+      return;
+    }
+    const url = URL.createObjectURL(
+      new Blob([exported.markdown], { type: 'text/markdown' }),
+    );
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = exported.filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   private selectDocument(id: string): void {

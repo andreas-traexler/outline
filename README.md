@@ -96,6 +96,16 @@ Every document, title, inline reference, outline change, and the active-document
 - **Storage failures:** If storage is unavailable or a write fails, the current in-memory library remains editable and a warning explains that changes may not persist. An invalid existing library is not silently replaced with older legacy data.
 - **Multiple tabs:** There is no synchronization or conflict resolution. Each tab writes a complete library, including its active selection, so the last successful writer wins and can overwrite changes to any document from another tab. Avoid editing the same origin's library concurrently in multiple tabs.
 
+## Markdown import and export
+
+The header's **Import** and **Export** controls sit beside the **Theme** control and move one document at a time in and out of the browser. Neither touches any other document, and both work entirely offline.
+
+- **Export** downloads the active document as a markdown file named after its title, with `/`, `\`, and control characters replaced by `-`. The file is nested bullet lists: one `- ` marker per item, two spaces of indentation per nesting level, an empty item as a bare `-`, no title line, and no trailing whitespace. Item text is written raw—markdown markers like `**bold**` or `[a link](https://example.com)` are not escaped or transformed—and each inline reference appears as literal `@` followed by the target document's current displayed title, exactly as the app shows it.
+- **Import** opens a file picker accepting markdown (`.md`, `.markdown`) and plain text (`.txt`). The chosen file becomes one new document, appended after every existing document, opened immediately, and saved like any other change. Existing documents keep their titles, items, references, and order.
+- **Accepted structure:** bullet lines (`-`, `*`, `+`, or ordered markers like `1.` and `2)` with the marker stripped) nest by relative indentation, so mixed 2-space and 4-space files both work and exact widths are ignored; ATX headings (`#` through `######`) nest each heading beneath the nearest preceding shallower heading, with level skips such as `##` to `####` counting as one step deeper; any other non-empty line becomes a root item with its literal text; blank lines are dropped. A file with nothing importable yields a document with one empty item ready for editing.
+- **Imported titles:** the new document's title is the file's name minus its final extension. A case-insensitive collision with an existing title gets a numeric suffix (`Roadmap 2`, `Roadmap 3`, …); a filename with no usable title falls back to the default `Untitled document` rule.
+- **Reference round-trip:** during import, an `@` token followed by text that matches an existing document's title—case-insensitively, ignoring trailing whitespace—becomes a live reference to that document; text like `@todo` with no matching title stays literal. Matching runs against the documents that existed before the import, so the imported document cannot reference itself, and a re-hydrated reference is an ordinary ID-based reference from then on: renaming the target updates its label without breaking it.
+
 ## OpenSpec model configuration
 
 This repository uses OpenSpec for spec-driven changes (see `openspec/`). The workflow has four steps: explore, propose, apply, and archive. Pick the model configuration based on the step:

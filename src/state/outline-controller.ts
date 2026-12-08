@@ -11,6 +11,12 @@ import {
   type OutlineDocument,
 } from '../model/document';
 import {
+  exportFilenameForTitle,
+  importedDocumentTitle,
+  parseMarkdownItems,
+  serializeDocumentToMarkdown,
+} from '../model/markdown';
+import {
   deleteEmptyLeaf,
   indentNode,
   insertSiblingAfter,
@@ -33,6 +39,11 @@ export type PersistenceStatus =
   | 'saved'
   | 'unavailable'
   | 'error';
+
+export interface ExportedDocument {
+  filename: string;
+  markdown: string;
+}
 
 export class OutlineController implements ReactiveController {
   library: DocumentLibrary | null = null;
@@ -207,6 +218,37 @@ export class OutlineController implements ReactiveController {
   renameActiveDocument(title: string): DocumentTitleError | null {
     const id = this.library?.activeDocumentId;
     return id ? this.renameDocument(id, title) : null;
+  }
+
+  importDocument(filename: string, text: string): OutlineDocument | null {
+    const library = this.library;
+    if (!library) {
+      return null;
+    }
+
+    const document: OutlineDocument = {
+      id: crypto.randomUUID(),
+      title: importedDocumentTitle(filename, library.documents),
+      items: parseMarkdownItems(text, library.documents),
+    };
+    this.commit({
+      ...library,
+      documents: [...library.documents, document],
+      activeDocumentId: document.id,
+    });
+    return document;
+  }
+
+  exportActiveDocument(): ExportedDocument | null {
+    const library = this.library;
+    const document = this.document;
+    if (!library || !document) {
+      return null;
+    }
+    return {
+      filename: exportFilenameForTitle(document.title),
+      markdown: serializeDocumentToMarkdown(document, library.documents),
+    };
   }
 
   updateText(id: string, text: string): EditResult | null {

@@ -5,6 +5,10 @@ import {
   type DocumentLibrary,
 } from '../../src/model/document';
 import type { OutlineStorage } from '../../src/storage/indexed-db';
+import {
+  exportFilenameForTitle,
+  serializeDocumentToMarkdown,
+} from '../../src/model/markdown';
 import { OutlineController } from '../../src/state/outline-controller';
 
 function createHost(): ReactiveControllerHost {
@@ -154,5 +158,84 @@ describe('outline controller document library', () => {
 
     expect(controller.document?.id).toBe('one');
     expect(controller.document?.items).toEqual([]);
+  });
+});
+
+describe('outline controller markdown import and export', () => {
+  it('imports a file as a new active document appended after existing documents', async () => {
+    const { controller, storage } = await createController();
+    const originalLibrary = controller.library!;
+    const existingDocuments = [...originalLibrary.documents];
+
+    const imported = controller.importDocument(
+      'Roadmap.md',
+      '- First\n  - Nested\n- See @untitled document',
+    );
+    await controller.whenIdle();
+
+    expect(imported?.title).toBe('Roadmap');
+    expect(imported?.items).toHaveLength(2);
+    expect(imported?.items[0].children).toHaveLength(1);
+    expect(imported?.items[1].content).toEqual([
+      { type: 'text', text: 'See ' },
+      { type: 'reference', targetDocumentId: 'one' },
+    ]);
+    expect(controller.library).toEqual({
+      ...originalLibrary,
+      documents: [...existingDocuments, imported],
+      activeDocumentId: imported?.id,
+    });
+    expect(controller.library?.documents[0]).toBe(existingDocuments[0]);
+    expect(controller.library?.documents[1]).toBe(existingDocuments[1]);
+    expect(controller.document?.id).toBe(imported?.id);
+    expect(vi.mocked(storage.save).mock.calls.at(-1)?.[0].activeDocumentId).toBe(
+      imported?.id,
+    );
+  });
+
+  it('derives colliding and unusable imported titles through the existing rules', async () => {
+    const { controller } = await createController();
+
+    const colliding = controller.importDocument(
+      'untitled DOCUMENT.md',
+      '- collision',
+    );
+    const blank = controller.importDocument('.md', '- blank name');
+
+    expect(colliding?.title).toBe('untitled DOCUMENT 3');
+    expect(blank?.title).toBe('Untitled document 4');
+  });
+
+  it('imports a file with nothing importable as an empty active document', async () => {
+    const { controller } = await createController();
+
+    const imported = controller.importDocument('Empty.md', '');
+
+    expect(imported?.title).toBe('Empty');
+    expect(imported?.items).toHaveLength(1);
+    expect(imported?.items[0].content).toEqual(textContent(''));
+    expect(controller.document?.id).toBe(imported?.id);
+  });
+
+  it('exports the active document as markdown plus filename without touching the library', async () => {
+    const { controller, storage } = await createController();
+    controller.updateText('one-item', 'Edited');
+    await controller.whenIdle();
+    const updatedLibrary = controller.library;
+    const savesBefore = vi.mocked(storage.save).mock.calls.length;
+
+    const exported = controller.exportActiveDocument();
+
+    expect(exported).toEqual({
+      filename: exportFilenameForTitle('Untitled document'),
+      markdown: serializeDocumentToMarkdown(
+        controller.document!,
+        updatedLibrary!.documents,
+      ),
+    });
+    expect(exported?.markdown).toBe('- Edited');
+    expect(exported?.filename).toBe('Untitled document.md');
+    expect(controller.library).toBe(updatedLibrary);
+    expect(vi.mocked(storage.save).mock.calls.length).toBe(savesBefore);
   });
 });
